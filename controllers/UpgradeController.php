@@ -16,6 +16,7 @@ class UpgradeController extends Controller
         $missingCustomCss = empty($coreMissing) && $database->missingCustomCssSetting();
         $missingEditorToolbar = empty($coreMissing) && $database->missingEditorToolbarSetting();
         $missingGoogleFonts = empty($coreMissing) && $database->missingGoogleFontsSetting();
+        $missingFavicon = empty($coreMissing) && $database->missingFaviconSettings();
 
         $data = [
             'pageTitle' => 'LibreKB Upgrade',
@@ -28,6 +29,7 @@ class UpgradeController extends Controller
             'missingCustomCss' => $missingCustomCss,
             'missingEditorToolbar' => $missingEditorToolbar,
             'missingGoogleFonts' => $missingGoogleFonts,
+            'missingFavicon' => $missingFavicon,
             'needsUpgrade' => empty($coreMissing) ? $database->needsUpgrade() : false,
             'upToDate' => empty($coreMissing) && !$database->needsUpgrade()
         ];
@@ -57,7 +59,8 @@ class UpgradeController extends Controller
             $database->ensureCustomCssSetting();
             $database->ensureEditorToolbarSetting();
             $database->ensureGoogleFontsSetting();
-            $this->setMessage('Upgrade complete. The settings value column is TEXT. Custom CSS, the editor toolbar, and the Google Fonts CSS URL settings are present, and the read-only API settings are present. Existing categories, articles, users, and logs were left unchanged. The API stays disabled until you enable it in Settings. An empty editor toolbar keeps the built-in buttons. An empty Google Fonts CSS URL does not load a font.');
+            $database->ensureFaviconSettings();
+            $this->setMessage('Upgrade complete. The settings value column is TEXT. Custom CSS, the editor toolbar, and the Google Fonts CSS URL settings are present, and the read-only API settings are present. Existing categories, articles, users, and logs were left unchanged. The API stays disabled until you enable it in Settings. An empty editor toolbar keeps the built-in buttons. An empty Google Fonts CSS URL does not load a font. Favicon settings are present and left off until you choose one under Appearance.');
             return $this->redirect('/upgrade');
         } catch (Exception $e) {
             $this->setError('Upgrade failed: ' . $e->getMessage());

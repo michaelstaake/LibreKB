@@ -24,6 +24,7 @@ if (class_exists('Config') && method_exists('Config', 'get')) {
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Page Not Found - <?php echo htmlspecialchars($siteName ?? 'Knowledge Base'); ?></title>
+        <?php include VIEWS_PATH . '/partials/favicon.php'; ?>
         <link href="<?php echo $basePath; ?>/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" type="text/css">
         <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
         <link href="<?php echo $basePath; ?>/css/other.css" rel="stylesheet" type="text/css">

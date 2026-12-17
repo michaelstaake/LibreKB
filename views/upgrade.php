@@ -92,6 +92,9 @@ if ($basePath === '') {
                         <?php if (!empty($missingGoogleFonts)): ?>
                             This upgrade adds an empty Google Fonts CSS URL setting. A font is not loaded until an administrator pastes a fonts.googleapis.com CSS URL under Appearance.
                         <?php endif; ?>
+                        <?php if (!empty($missingFavicon)): ?>
+                            This upgrade adds favicon settings. No favicon is shown until an administrator chooses one under Appearance.
+                        <?php endif; ?>
                         Categories, articles, users, and logs stay as they are. Nothing is deleted or rewritten.
                     </div>
                     <form action="<?php echo $basePath; ?>/upgrade" method="POST">

@@ -216,9 +216,18 @@ class AdminController extends Controller
             return $this->settingsError('appearance', 'custom_css', $cssError);
         }
 
+        $faviconMode = trim((string)$this->rawInput('favicon_mode'));
+        $faviconUrl = trim((string)$this->rawInput('favicon_url'));
+        $faviconError = Favicon::rejectionMessage($faviconMode, $faviconUrl);
+        if ($faviconError !== '') {
+            return $this->settingsError('appearance', Favicon::invalidField($faviconMode, $faviconUrl), $faviconError);
+        }
+
         $this->settingModel->setMultiple([
             'site_color' => $this->input('site_color'),
             'site_logo' => $this->input('site_logo'),
+            'favicon_mode' => $faviconMode,
+            'favicon_url' => $faviconUrl,
             'google_fonts_css_url' => $fontUrl,
             'custom_css' => $customCss
         ]);
@@ -322,6 +331,9 @@ class AdminController extends Controller
         $customCss = (string)$this->settingModel->getValue('custom_css');
         $hasFonts = GoogleFonts::printable((string)$this->settingModel->getValue('google_fonts_css_url')) !== '';
         $hasCss = CustomCss::printable($customCss) !== '';
+        $faviconMode = trim((string)$this->settingModel->getValue('favicon_mode'));
+        $faviconUrl = trim((string)$this->settingModel->getValue('favicon_url'));
+        $faviconOn = Favicon::href($faviconMode, $faviconUrl, $logo) !== '';
         if ($hasFonts && $hasCss) {
             $appearance = 'Google Fonts · Custom CSS';
         } elseif ($hasCss) {
@@ -330,8 +342,16 @@ class AdminController extends Controller
             $appearance = 'Google Fonts on';
         } elseif ($color !== '') {
             $appearance = $color;
+        } elseif ($logo !== '' && $faviconMode === 'custom' && $faviconOn) {
+            $appearance = 'Logo · Favicon';
+        } elseif ($logo !== '' && $faviconMode === 'logo' && $faviconOn) {
+            $appearance = 'Logo as favicon';
         } elseif ($logo !== '') {
             $appearance = 'Logo set';
+        } elseif ($faviconOn) {
+            $appearance = 'Favicon set';
+        } elseif ($faviconMode === 'logo') {
+            $appearance = 'Favicon: logo';
         } else {
             $appearance = 'Default color';
         }

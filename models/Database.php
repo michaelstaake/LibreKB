@@ -57,7 +57,8 @@ class Database extends Config {
      * True when a 2.x database is present and a later upgrade has not been applied.
      * That is the attachments table (2.1.0), the read-only API settings (2.2.0),
      * the TEXT settings value column, custom CSS, and editor toolbar (2.3.0),
-     * or the Google Fonts CSS URL setting (2.3.2).
+     * the Google Fonts CSS URL setting (2.3.2),
+     * or the favicon settings (2.3.6).
      * 2.3.3 does not add tables or settings.
      * 2.3.4 does not add tables or settings.
      * 2.3.5 does not add tables or settings.
@@ -80,7 +81,8 @@ class Database extends Config {
         return !empty($this->missingApiSettings())
             || $this->missingCustomCssSetting()
             || $this->missingEditorToolbarSetting()
-            || $this->missingGoogleFontsSetting();
+            || $this->missingGoogleFontsSetting()
+            || $this->missingFaviconSettings();
     }
 
     /**
@@ -160,6 +162,45 @@ class Database extends Config {
         $pdo = $this->connect();
         $stmt = $pdo->prepare("INSERT IGNORE INTO settings (name, value) VALUES (?, ?)");
         $stmt->execute(['google_fonts_css_url', '']);
+        return true;
+    }
+
+    /**
+     * Off until an administrator chooses a favicon under Appearance.
+     */
+    public static function faviconSettingDefaults() {
+        return [
+            'favicon_mode' => 'none',
+            'favicon_url' => ''
+        ];
+    }
+
+    public function missingFaviconSettings() {
+        try {
+            $pdo = $this->connect();
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM settings WHERE name = ?");
+
+            foreach (array_keys(self::faviconSettingDefaults()) as $name) {
+                $stmt->execute([$name]);
+                if ((int)$stmt->fetchColumn() === 0) {
+                    return true;
+                }
+            }
+
+            return false;
+        } catch (PDOException $e) {
+            return true;
+        }
+    }
+
+    public function ensureFaviconSettings() {
+        $pdo = $this->connect();
+        $stmt = $pdo->prepare("INSERT IGNORE INTO settings (name, value) VALUES (?, ?)");
+
+        foreach (self::faviconSettingDefaults() as $name => $value) {
+            $stmt->execute([$name, $value]);
+        }
+
         return true;
     }
 
