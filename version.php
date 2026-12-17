@@ -4,7 +4,7 @@ class Version {
     public $channel;
 
     public function __construct() {
-        $this->version = '2.3.5';
+        $this->version = '2.3.6';
         $this->channel = 'release';
     }
 }
