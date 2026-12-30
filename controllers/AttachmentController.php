@@ -27,7 +27,7 @@ class AttachmentController extends Controller
             return $this->show404();
         }
 
-        $category = $this->categoryModel->find($article['category']);
+        $category = $this->articleModel->firstPublicCategory($article, $this->categoryModel);
         $access = $this->accessDecision($article, $category);
 
         if ($access === 'maintenance') {

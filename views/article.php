@@ -9,6 +9,25 @@
         <li class="breadcrumb-item"><a href="<?php echo $basePath; ?>/category/<?php echo htmlspecialchars($category['slug']); ?>"><?php echo htmlspecialchars($category['name']); ?></a></li>
         <li class="breadcrumb-item active" aria-current="page"><?php echo htmlspecialchars($article['title']); ?></li>
     </ol>
+    <?php
+        $otherCategories = [];
+        if (!empty($articleCategories) && !empty($category['id'])) {
+            foreach ($articleCategories as $articleCategory) {
+                if ((int)$articleCategory['id'] !== (int)$category['id']) {
+                    $otherCategories[] = $articleCategory;
+                }
+            }
+        }
+    ?>
+    <?php if (!empty($otherCategories)): ?>
+        <p class="text-muted small mb-3">
+            Also in
+            <?php foreach ($otherCategories as $index => $articleCategory): ?>
+                <?php if ($index > 0): ?>, <?php endif; ?>
+                <a href="<?php echo $basePath; ?>/category/<?php echo htmlspecialchars($articleCategory['slug']); ?>"><?php echo htmlspecialchars($articleCategory['name']); ?></a>
+            <?php endforeach; ?>
+        </p>
+    <?php endif; ?>
     
     <div class="row">
         <div class="col-lg-12 mx-auto">

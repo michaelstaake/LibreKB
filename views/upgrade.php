@@ -95,6 +95,9 @@ if ($basePath === '') {
                         <?php if (!empty($missingFavicon)): ?>
                             This upgrade adds favicon settings. No favicon is shown until an administrator chooses one under Appearance.
                         <?php endif; ?>
+                        <?php if (!empty($needsArticleCategories)): ?>
+                            This upgrade adds a table so an article can belong to more than one category. Each existing article keeps its current category.
+                        <?php endif; ?>
                         Categories, articles, users, and logs stay as they are. Nothing is deleted or rewritten.
                     </div>
                     <form action="<?php echo $basePath; ?>/upgrade" method="POST">

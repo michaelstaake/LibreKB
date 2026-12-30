@@ -95,7 +95,7 @@ if (!$isInstallPage && !$isUpgradePage && !$isTestPage) {
         }
     } catch (Exception $e) {
         // If we can't even connect to database, show error page
-        $missingTables = ['users', 'settings', 'articles', 'categories', 'log', 'attachments'];
+        $missingTables = ['users', 'settings', 'articles', 'categories', 'log', 'attachments', 'article_categories'];
         $needsUpgrade = false;
         include VIEWS_PATH . '/database-error.php';
         exit;

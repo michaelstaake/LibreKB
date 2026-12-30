@@ -255,6 +255,7 @@ class CategoryController extends Controller
         }
         
         if ($this->categoryModel->delete($id)) {
+            $this->articleModel->clearCategoryAssignments($id);
             // Log category deletion
             $user = $this->getUser();
             Log::logAction($user['id'], $user['email'], 'deleted', 'category');

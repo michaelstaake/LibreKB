@@ -71,8 +71,15 @@ class SearchController extends Controller
         $categoryModel = new Category();
 
         foreach ($results as &$result) {
-            if ($result['type'] === 'article' && !empty($result['category_id'])) {
-                $result['category_name'] = $this->categoryPathLabel($categoryModel, $result['category_id'], true);
+            if ($result['type'] === 'article') {
+                $article = $this->articleForSearchResult($result);
+                $publicCategory = $article ? (new Article())->firstPublicCategory($article, $categoryModel) : null;
+                if ($publicCategory) {
+                    $result['category_id'] = $publicCategory['id'];
+                    $result['category_name'] = $this->categoryPathLabel($categoryModel, $publicCategory['id'], true);
+                } elseif (!empty($result['category_id'])) {
+                    $result['category_name'] = $this->categoryPathLabel($categoryModel, $result['category_id'], true);
+                }
             } elseif ($result['type'] === 'category') {
                 $parentPath = $this->categoryPathLabel($categoryModel, $result['id'], false);
                 if ($parentPath !== '') {
@@ -83,6 +90,15 @@ class SearchController extends Controller
         unset($result);
 
         return $results;
+    }
+
+    private function articleForSearchResult($result)
+    {
+        $articleModel = new Article();
+        if (!empty($result['id'])) {
+            return $articleModel->find($result['id']);
+        }
+        return null;
     }
 
     private function categoryPathLabel($categoryModel, $categoryId, $includeSelf)

@@ -72,9 +72,10 @@ class Category extends Model
     
     public function getAllWithArticleCount()
     {
-        $sql = "SELECT c.*, COUNT(a.id) as article_count 
+        $sql = "SELECT c.*, COUNT(DISTINCT a.id) as article_count 
                 FROM {$this->table} c 
-                LEFT JOIN articles a ON c.id = a.category 
+                LEFT JOIN article_categories ac ON ac.category_id = c.id
+                LEFT JOIN articles a ON a.id = ac.article_id
                 GROUP BY c.id 
                 ORDER BY c.`order`+0 ASC, c.name ASC, c.id ASC";
         return $this->fetchAll($sql);
@@ -166,9 +167,10 @@ class Category extends Model
     
     public function getAllWithArticles()
     {
-        $sql = "SELECT c.*, COUNT(a.id) as article_count 
+        $sql = "SELECT c.*, COUNT(DISTINCT a.id) as article_count 
                 FROM {$this->table} c 
-                LEFT JOIN articles a ON c.id = a.category 
+                LEFT JOIN article_categories ac ON ac.category_id = c.id
+                LEFT JOIN articles a ON a.id = ac.article_id
                 GROUP BY c.id 
                 ORDER BY c.parent IS NULL DESC, c.`order`+0 ASC, c.name ASC, c.id ASC";
         return $this->fetchAll($sql);
@@ -220,7 +222,10 @@ class Category extends Model
         $subcategoryIds = $this->getAllSubcategoryIds($categoryId);
         $placeholders = str_repeat('?,', count($subcategoryIds) - 1) . '?';
         
-        $sql = "SELECT COUNT(*) as count FROM articles WHERE category IN ({$placeholders}) AND status = 'enabled'";
+        $sql = "SELECT COUNT(DISTINCT a.id) as count
+                FROM articles a
+                INNER JOIN article_categories ac ON ac.article_id = a.id
+                WHERE ac.category_id IN ({$placeholders}) AND a.status = 'enabled'";
         $result = $this->fetchOne($sql, $subcategoryIds);
         
         return $result ? (int)$result['count'] : 0;

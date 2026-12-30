@@ -15,6 +15,7 @@ LibreKB: Knowledge Base Web App - Free, Open Source, Self Hosted, PHP/MySQL.
 - Easily edit articles with TinyMCE.
 - Insert syntax-highlighted code samples. Code sample is off until an administrator checks it under Settings, then Editor.
 - Nest categories to any depth.
+- List an article in more than one category. The primary category is used for breadcrumbs.
 - Collapse and filter categories and articles on the admin dashboard.
 - Attach files to articles for readers to download.
 - Password resets via email.
@@ -33,7 +34,7 @@ Removed in 2.0.1 based on community feedback. Please check for updates manually.
 
 LibreKB 2.2.0 can expose the public knowledge base as JSON for other applications. The API is disabled until an administrator turns it on under Settings. It accepts GET only. Every response uses `Content-Type: application/json; charset=utf-8`.
 
-An article or category that the public site would hide is hidden here too. Disabled articles are omitted. An enabled article inside a disabled category, or inside a category whose parent is disabled, is omitted. Disabled categories are omitted. During maintenance the API returns 503. While the API setting is disabled it also returns 503.
+An article or category that the public site would hide is hidden here too. Disabled articles are omitted. An enabled article is omitted only when every assigned category is disabled, or sits under a disabled parent. Disabled categories are omitted. During maintenance the API returns 503. While the API setting is disabled it also returns 503.
 
 If an API key is saved, every request must send that key in the `X-API-Key` header or the `api_key` query parameter. If no key is saved and the knowledge base is public, the API is public read-only. If the knowledge base is private, a key is required even when the field was left blank: the API then returns 403 until a key is set. A missing or wrong key returns 401. Other methods return 405. Unknown API paths return 404. Browser clients send an OPTIONS preflight, which answers 204. `Access-Control-Allow-Origin` uses the CORS origin setting (`*` unless an administrator sets one origin).
 

@@ -49,7 +49,7 @@ if (class_exists('Config') && method_exists('Config', 'get')) {
                         <?php 
                         // Ensure $missingTables is defined and is an array
                         if (!isset($missingTables) || !is_array($missingTables)) {
-                            $missingTables = ['users', 'settings', 'articles', 'categories', 'log', 'attachments'];
+                            $missingTables = ['users', 'settings', 'articles', 'categories', 'log', 'attachments', 'article_categories'];
                         }
                         if (!isset($needsUpgrade)) {
                             $needsUpgrade = false;
@@ -68,7 +68,7 @@ if (class_exists('Config') && method_exists('Config', 'get')) {
                     </h5>
                     <p class="solution-text">
                         <?php if (!empty($needsUpgrade)): ?>
-                            Open the upgrade page to add anything this version needs, including the attachments table, the read-only API settings, a TEXT settings value column, an empty custom CSS setting, an empty editor toolbar setting, an empty Google Fonts CSS URL setting, and favicon settings that stay off until an administrator chooses one. Existing categories, articles, users, and logs are kept.
+                            Open the upgrade page to add anything this version needs, including the attachments table, the article category assignments table, the read-only API settings, a TEXT settings value column, an empty custom CSS setting, an empty editor toolbar setting, an empty Google Fonts CSS URL setting, and favicon settings that stay off until an administrator chooses one. Existing categories, articles, users, and logs are kept. Each article keeps its current category.
                         <?php else: ?>
                             Run the LibreKB installer to automatically create all required database tables and set up your knowledge base.
                         <?php endif; ?>

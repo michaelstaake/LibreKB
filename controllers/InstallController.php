@@ -169,7 +169,9 @@ class InstallController extends Controller
             `when` VARCHAR(255) NOT NULL
         );
         
-        " . Database::attachmentsTableSql(false) . ";";
+        " . Database::attachmentsTableSql(false) . ";
+        
+        " . Database::articleCategoriesTableSql(false) . ";";
         
         $conn->exec($createTablesQuery);
     }

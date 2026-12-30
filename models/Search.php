@@ -11,20 +11,26 @@ class Search extends Model
         $categoryModel = new Category();
         $disabledCategoryIds = $categoryModel->getAllDisabledCategoryIds();
         
-        // Build exclusion clause for disabled categories
+        // An article is public when at least one assigned category is public.
         $excludeClause = '';
         $excludeParams = [];
         if (!empty($disabledCategoryIds)) {
             $placeholders = str_repeat('?,', count($disabledCategoryIds) - 1) . '?';
-            $excludeClause = " AND a.category NOT IN ({$placeholders})";
+            $excludeClause = " AND ac.category_id NOT IN ({$placeholders})";
             $excludeParams = $disabledCategoryIds;
         }
         
-        // Search in articles with category information, excluding disabled categories
+        // Search in articles with primary category information, excluding articles
+        // that have no remaining public category assignment.
         $articleSql = "SELECT a.id, a.title, a.slug, 'article' as type, a.category as category_id, c.name as category_name, c.slug as category_slug 
                        FROM articles a 
                        LEFT JOIN categories c ON a.category = c.id 
-                       WHERE (a.title LIKE ? OR a.content LIKE ?) AND a.status = 'enabled'" . $excludeClause;
+                       WHERE (a.title LIKE ? OR a.content LIKE ?) AND a.status = 'enabled'
+                       AND EXISTS (
+                            SELECT 1 FROM article_categories ac
+                            INNER JOIN categories assigned ON assigned.id = ac.category_id
+                            WHERE ac.article_id = a.id" . $excludeClause . "
+                       )";
         
         $articleParams = array_merge([$searchTerm, $searchTerm], $excludeParams);
         $articles = $this->fetchAll($articleSql, $articleParams);

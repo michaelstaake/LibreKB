@@ -168,14 +168,26 @@
                         echo '</a>';
 
                         if (!$uncategorized) {
-                            $articleCategory = array_filter($categories, function($cat) use ($article) {
-                                return $cat['id'] == $article['category'];
-                            });
-                            if (!empty($articleCategory)) {
-                                $articleCategory = reset($articleCategory);
-                                if ($articleCategory['status'] !== 'enabled' || isParentDisabled($articleCategory, $categories)) {
-                                    echo '<i class="bi bi-exclamation-triangle text-warning ms-2" title="Category or parent category is disabled - this article is not accessible to public users"></i>';
+                            $assignedIds = $article['category_ids'] ?? [];
+                            if (empty($assignedIds) && !empty($article['category'])) {
+                                $assignedIds = [$article['category']];
+                            }
+                            $hasPublicCategory = false;
+                            foreach ($assignedIds as $assignedId) {
+                                $articleCategory = array_filter($categories, function($cat) use ($assignedId) {
+                                    return $cat['id'] == $assignedId;
+                                });
+                                if (empty($articleCategory)) {
+                                    continue;
                                 }
+                                $articleCategory = reset($articleCategory);
+                                if ($articleCategory['status'] === 'enabled' && !isParentDisabled($articleCategory, $categories)) {
+                                    $hasPublicCategory = true;
+                                    break;
+                                }
+                            }
+                            if (!$hasPublicCategory) {
+                                echo '<i class="bi bi-exclamation-triangle text-warning ms-2" title="Every assigned category is disabled - this article is not accessible to public users"></i>';
                             }
                             if ($article['status'] !== 'enabled') {
                                 echo '<span class="badge bg-danger ms-2 badge-sm">';
@@ -212,7 +224,16 @@
                         $childrenId = 'kb-children-' . $categoryId;
 
                         $categoryArticles = array_values(array_filter($articles, function($article) use ($category) {
-                            return $article['category'] == $category['id'];
+                            $assignedIds = $article['category_ids'] ?? [];
+                            if (empty($assignedIds) && isset($article['category'])) {
+                                return $article['category'] == $category['id'];
+                            }
+                            foreach ($assignedIds as $assignedId) {
+                                if ($assignedId == $category['id']) {
+                                    return true;
+                                }
+                            }
+                            return false;
                         }));
                         usort($categoryArticles, function($a, $b) {
                             return compareKbOrder($a, $b);
@@ -314,6 +335,10 @@
                     }
 
                     $uncategorizedArticles = array_values(array_filter($articles, function($article) {
+                        $assignedIds = $article['category_ids'] ?? [];
+                        if (!empty($assignedIds)) {
+                            return false;
+                        }
                         return is_null($article['category']) || $article['category'] === '';
                     }));
                     usort($uncategorizedArticles, function($a, $b) {

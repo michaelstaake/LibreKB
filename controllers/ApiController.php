@@ -209,11 +209,7 @@ class ApiController extends Controller
             $this->fail(404, 'Article not found.');
         }
 
-        if (!$this->categoryModel->isCategoryHierarchyEnabled($article['category'])) {
-            $this->fail(404, 'Article not found.');
-        }
-
-        $category = $this->categoryModel->find($article['category']);
+        $category = $this->articleModel->firstPublicCategory($article, $this->categoryModel);
         if (!$category) {
             $this->fail(404, 'Article not found.');
         }
@@ -224,11 +220,8 @@ class ApiController extends Controller
                 'title' => $article['title'],
                 'slug' => $article['slug'],
                 'content' => HtmlSanitizer::clean($article['content'] ?? ''),
-                'category' => [
-                    'id' => (int)$category['id'],
-                    'name' => $category['name'],
-                    'slug' => $category['slug']
-                ],
+                'category' => $this->categoryPayload($category),
+                'categories' => $this->articleCategoryPayloads($article),
                 'attachments' => $this->attachmentPayloads($article['id']),
                 'created' => $article['created'],
                 'updated' => $article['updated']
@@ -238,18 +231,33 @@ class ApiController extends Controller
 
     private function articleSummary($article)
     {
-        $category = $this->categoryModel->find($article['category']);
+        $category = $this->articleModel->firstPublicCategory($article, $this->categoryModel);
 
         return [
             'id' => (int)$article['id'],
             'title' => $article['title'],
             'slug' => $article['slug'],
-            'category' => $category ? [
-                'id' => (int)$category['id'],
-                'name' => $category['name'],
-                'slug' => $category['slug']
-            ] : null
+            'category' => $category ? $this->categoryPayload($category) : null,
+            'categories' => $this->articleCategoryPayloads($article)
         ];
+    }
+
+    private function categoryPayload($category)
+    {
+        return [
+            'id' => (int)$category['id'],
+            'name' => $category['name'],
+            'slug' => $category['slug']
+        ];
+    }
+
+    private function articleCategoryPayloads($article)
+    {
+        $payloads = [];
+        foreach ($this->articleModel->getPublicCategories($article, $this->categoryModel) as $category) {
+            $payloads[] = $this->categoryPayload($category);
+        }
+        return $payloads;
     }
 
     private function attachmentPayloads($articleId)

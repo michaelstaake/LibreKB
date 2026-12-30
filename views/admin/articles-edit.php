@@ -53,16 +53,10 @@
                 </div>
                 
                 <div class="col-md-4">
-                    <div class="mb-3">
-                        <label for="category" class="form-label">Category</label>
-                        <select class="form-select" id="category" name="category" required>
-                            <option value="">Select Category</option>
-                            <?php
-                                $selectedId = $article['category'];
-                                include VIEWS_PATH . '/admin/partials/category-options.php';
-                            ?>
-                        </select>
-                    </div>
+                    <?php
+                        $selectedCategoryId = $article['category'];
+                        include VIEWS_PATH . '/admin/partials/article-categories.php';
+                    ?>
                     
                     <div class="mb-3">
                         <label for="status" class="form-label">Status</label>

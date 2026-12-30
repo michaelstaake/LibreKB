@@ -34,7 +34,7 @@ class Database extends Config {
      * without changes to the tables they already have.
      */
     public function upgradeTables() {
-        return ['attachments'];
+        return ['attachments', 'article_categories'];
     }
 
     public function requiredTables() {
@@ -58,7 +58,8 @@ class Database extends Config {
      * That is the attachments table (2.1.0), the read-only API settings (2.2.0),
      * the TEXT settings value column, custom CSS, and editor toolbar (2.3.0),
      * the Google Fonts CSS URL setting (2.3.2),
-     * or the favicon settings (2.3.6).
+     * or the favicon settings (2.3.6),
+     * or the article category assignments table (2.3.7).
      * 2.3.3 does not add tables or settings.
      * 2.3.4 does not add tables or settings.
      * 2.3.5 does not add tables or settings.
@@ -82,7 +83,8 @@ class Database extends Config {
             || $this->missingCustomCssSetting()
             || $this->missingEditorToolbarSetting()
             || $this->missingGoogleFontsSetting()
-            || $this->missingFaviconSettings();
+            || $this->missingFaviconSettings()
+            || $this->articlesNeedCategoryBackfill();
     }
 
     /**
@@ -275,6 +277,71 @@ class Database extends Config {
         $pdo = $this->connect();
         $pdo->exec(self::attachmentsTableSql(true));
         return true;
+    }
+
+    /**
+     * CREATE TABLE statement for article category assignments.
+     * Shared by the installer and the 2.3.7 upgrade so the definitions cannot drift.
+     * articles.category remains the primary category used for breadcrumbs.
+     */
+    public static function articleCategoriesTableSql($ifNotExists = false) {
+        $create = $ifNotExists ? 'CREATE TABLE IF NOT EXISTS' : 'CREATE TABLE';
+        return $create . " article_categories (
+            `article_id` INT(6) NOT NULL,
+            `category_id` INT(6) NOT NULL,
+            PRIMARY KEY (`article_id`, `category_id`),
+            KEY `category_id` (`category_id`)
+        )";
+    }
+
+    /**
+     * Add the 2.3.7 article_categories table. Does not alter existing articles.
+     */
+    public function createArticleCategoriesTable() {
+        $pdo = $this->connect();
+        $pdo->exec(self::articleCategoriesTableSql(true));
+        return true;
+    }
+
+    /**
+     * Copy each article's current category into article_categories.
+     * Existing assignments are left as they are.
+     */
+    public function backfillArticleCategories() {
+        $pdo = $this->connect();
+        $pdo->exec(
+            "INSERT IGNORE INTO article_categories (article_id, category_id)
+             SELECT a.id, c.id
+             FROM articles a
+             INNER JOIN categories c ON c.id = a.category"
+        );
+        return true;
+    }
+
+    /**
+     * True when an article still needs its current category copied into
+     * article_categories, or when that table is missing.
+     */
+    public function articlesNeedCategoryBackfill() {
+        try {
+            $pdo = $this->connect();
+            $stmt = $pdo->prepare("SHOW TABLES LIKE ?");
+            $stmt->execute(['article_categories']);
+            if ($stmt->rowCount() === 0) {
+                return true;
+            }
+
+            $stmt = $pdo->query(
+                "SELECT COUNT(*) FROM articles a
+                 INNER JOIN categories c ON c.id = a.category
+                 LEFT JOIN article_categories ac
+                    ON ac.article_id = a.id AND ac.category_id = c.id
+                 WHERE ac.article_id IS NULL"
+            );
+            return (int)$stmt->fetchColumn() > 0;
+        } catch (PDOException $e) {
+            return true;
+        }
     }
 
     private function missingTables($tables) {

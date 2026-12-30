@@ -17,6 +17,7 @@ class UpgradeController extends Controller
         $missingEditorToolbar = empty($coreMissing) && $database->missingEditorToolbarSetting();
         $missingGoogleFonts = empty($coreMissing) && $database->missingGoogleFontsSetting();
         $missingFavicon = empty($coreMissing) && $database->missingFaviconSettings();
+        $needsArticleCategories = empty($coreMissing) && $database->articlesNeedCategoryBackfill();
 
         $data = [
             'pageTitle' => 'LibreKB Upgrade',
@@ -30,6 +31,7 @@ class UpgradeController extends Controller
             'missingEditorToolbar' => $missingEditorToolbar,
             'missingGoogleFonts' => $missingGoogleFonts,
             'missingFavicon' => $missingFavicon,
+            'needsArticleCategories' => $needsArticleCategories,
             'needsUpgrade' => empty($coreMissing) ? $database->needsUpgrade() : false,
             'upToDate' => empty($coreMissing) && !$database->needsUpgrade()
         ];
@@ -60,7 +62,9 @@ class UpgradeController extends Controller
             $database->ensureEditorToolbarSetting();
             $database->ensureGoogleFontsSetting();
             $database->ensureFaviconSettings();
-            $this->setMessage('Upgrade complete. The settings value column is TEXT. Custom CSS, the editor toolbar, and the Google Fonts CSS URL settings are present, and the read-only API settings are present. Existing categories, articles, users, and logs were left unchanged. The API stays disabled until you enable it in Settings. An empty editor toolbar keeps the built-in buttons. An empty Google Fonts CSS URL does not load a font. Favicon settings are present and left off until you choose one under Appearance.');
+            $database->createArticleCategoriesTable();
+            $database->backfillArticleCategories();
+            $this->setMessage('Upgrade complete. The settings value column is TEXT. Custom CSS, the editor toolbar, and the Google Fonts CSS URL settings are present, and the read-only API settings are present. Existing categories, articles, users, and logs were left unchanged. The API stays disabled until you enable it in Settings. An empty editor toolbar keeps the built-in buttons. An empty Google Fonts CSS URL does not load a font. Favicon settings are present and left off until you choose one under Appearance. Each article keeps its current category and can also be listed in additional categories.');
             return $this->redirect('/upgrade');
         } catch (Exception $e) {
             $this->setError('Upgrade failed: ' . $e->getMessage());

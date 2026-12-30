@@ -34,24 +34,22 @@ class ArticleController extends Controller
         // Get site settings
         $siteName = $this->settingModel->getValue('site_name') ?: 'Knowledge Base';
         
-        // Get category
-        $category = $this->categoryModel->find($article['category']);
+        // Breadcrumbs follow the primary category when it is public, otherwise
+        // the first assigned category that readers can still open.
+        $category = $this->articleModel->firstPublicCategory($article, $this->categoryModel);
         if (!$category) {
             return $this->show404();
         }
         
-        // Check if category hierarchy is enabled
-        if (!$this->categoryModel->isCategoryHierarchyEnabled($category['id'])) {
-            return $this->show404();
-        }
-        
         $attachmentModel = new Attachment();
+        $articleCategories = $this->articleModel->getPublicCategories($article, $this->categoryModel);
 
         $data = [
             'pageTitle' => $article['title'],
             'siteName' => $siteName,
             'article' => $article,
             'category' => $category,
+            'articleCategories' => $articleCategories,
             'ancestors' => $this->categoryModel->getAncestors($category['id']),
             'attachments' => $attachmentModel->getByArticleId($article['id']),
             'codeSamples' => EditorToolbar::hasCodeSample($article['content']),
@@ -121,6 +119,7 @@ class ArticleController extends Controller
             'pageCategory' => 'Articles',
             'categories' => $categories,
             'selectedCategoryId' => $selectedCategoryId,
+            'selectedCategoryIds' => $selectedCategoryId ? [(int)$selectedCategoryId] : [],
             'message' => $this->getMessage(),
             'error' => $this->getError()
         ];
@@ -136,9 +135,14 @@ class ArticleController extends Controller
         $title = $this->rawInput('title');
         $slug = $this->generateSlug($title);
         $content = HtmlSanitizer::clean($this->rawInput('content'));
-        $category = $this->input('category');
         $status = $this->input('status');
         $orderInput = $this->input('order');
+
+        list($category, $categoryIds, $categoryError) = $this->normalizeArticleCategories();
+        if ($categoryError) {
+            $this->setError($categoryError);
+            return $this->redirect('/admin/articles/create');
+        }
         
         // Use manual order if provided, otherwise auto-assign
         $order = (!empty($orderInput) && is_numeric($orderInput)) ? (int)$orderInput : $this->articleModel->getNextOrder($category);
@@ -158,6 +162,7 @@ class ArticleController extends Controller
         
         $articleId = $this->articleModel->create($articleData);
         if ($articleId) {
+            $this->articleModel->setCategories($articleId, $category, $categoryIds);
             // Log article creation
             $user = $this->getUser();
             Log::logAction($user['id'], $user['email'], 'created', 'article');
@@ -198,6 +203,7 @@ class ArticleController extends Controller
             'pageCategory' => 'Articles',
             'article' => $article,
             'categories' => $categories,
+            'selectedCategoryIds' => $this->articleModel->getAssignedCategoryIds($article),
             'attachments' => $attachmentModel->getByArticleId($article['id']),
             'message' => $this->getMessage(),
             'error' => $this->getError()
@@ -216,9 +222,14 @@ class ArticleController extends Controller
         $title = $this->rawInput('title');
         $slug = $this->generateSlug($title, $id);
         $content = HtmlSanitizer::clean($this->rawInput('content'));
-        $category = $this->input('category');
         $status = $this->input('status');
         $order = $this->input('order');
+
+        list($category, $categoryIds, $categoryError) = $this->normalizeArticleCategories();
+        if ($categoryError) {
+            $this->setError($categoryError);
+            return $this->redirect('/admin/articles/' . $id);
+        }
         
         $updateData = [
             'title' => $title,
@@ -231,6 +242,7 @@ class ArticleController extends Controller
         ];
         
         if ($this->articleModel->update($id, $updateData)) {
+            $this->articleModel->setCategories($id, $category, $categoryIds);
             // Log article update
             $user = $this->getUser();
             Log::logAction($user['id'], $user['email'], 'updated', 'article');
@@ -281,6 +293,7 @@ class ArticleController extends Controller
         $attachments = $attachmentModel->getByArticleId($id);
 
         if ($this->articleModel->delete($id)) {
+            $this->articleModel->clearCategories($id);
             $storage = new FileStorage();
             foreach ($attachments as $attachment) {
                 $storage->delete($attachment['stored_name'], 'attachments');
@@ -348,6 +361,45 @@ class ArticleController extends Controller
         }
 
         return $errors;
+    }
+
+    /**
+     * Primary category is required. Additional categories are optional.
+     * Every id must belong to an existing category.
+     */
+    private function normalizeArticleCategories()
+    {
+        $primary = $this->rawInput('category');
+        if (is_array($primary) || $primary === null || $primary === '' || !ctype_digit((string)$primary)) {
+            return [null, [], 'Please choose a primary category.'];
+        }
+
+        $primaryId = (int)$primary;
+        if (!$this->categoryModel->find($primaryId)) {
+            return [null, [], 'The selected primary category does not exist.'];
+        }
+
+        $posted = $_POST['categories'] ?? [];
+        if ($posted === null || $posted === '') {
+            $posted = [];
+        }
+        if (!is_array($posted)) {
+            return [null, [], 'Please choose valid categories.'];
+        }
+
+        $categoryIds = [$primaryId => $primaryId];
+        foreach ($posted as $value) {
+            if (is_array($value) || !ctype_digit((string)$value)) {
+                return [null, [], 'Please choose valid categories.'];
+            }
+            $categoryId = (int)$value;
+            if ($categoryId <= 0 || !$this->categoryModel->find($categoryId)) {
+                return [null, [], 'One of the selected categories does not exist.'];
+            }
+            $categoryIds[$categoryId] = $categoryId;
+        }
+
+        return [$primaryId, array_values($categoryIds), null];
     }
 
     private function generateSlug($title, $excludeId = null)
